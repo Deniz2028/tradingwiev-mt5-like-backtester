@@ -12,7 +12,7 @@ export default function TerminalDock({ trades = [], onRowClick, selectedTradeId 
     const fmtPrice = (p) => p ? parseFloat(p).toFixed(5) : "-";
 
     return (
-        <Panel title="Terminal" style={{ height: 220, display: "flex", flexDirection: "column" }}>
+        <Panel title="Terminal" noPadding style={{ height: "100%", display: "flex", flexDirection: "column" }}>
             <div style={{ padding: "0 12px", borderBottom: `1px solid ${tokens.border}`, height: 32, display: "flex", alignItems: "center", fontSize: 11, fontWeight: 600, color: tokens.textSecondary }}>
                 <div style={{ width: 60 }}>ID</div>
                 <div style={{ width: 120 }}>Time</div>

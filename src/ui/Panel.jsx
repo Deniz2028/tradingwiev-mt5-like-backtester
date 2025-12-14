@@ -1,6 +1,6 @@
 import { tokens } from "./tokens";
 
-export default function Panel({ title, right, children, style }) {
+export default function Panel({ title, right, children, style, noPadding }) {
   return (
     <div
       style={{
@@ -38,7 +38,17 @@ export default function Panel({ title, right, children, style }) {
         </div>
       )}
 
-      <div style={{ padding: 12, minHeight: 0, height: "100%", flex: 1, overflow: "hidden" }}>{children}</div>
+      <div style={{
+        padding: noPadding ? 0 : 12,
+        minHeight: 0,
+        height: "100%", // This forces it to fill available space
+        display: "flex",
+        flexDirection: "column",
+        flex: 1,
+        overflow: "hidden"
+      }}>
+        {children}
+      </div>
     </div>
   );
 }

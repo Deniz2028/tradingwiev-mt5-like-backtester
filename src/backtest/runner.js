@@ -20,6 +20,15 @@ export function runBacktest({ candles, symbol, strategy, params }) {
             if (exit) {
                 open.exitTime = bar.time;
                 open.exitPrice = exit.price;
+                // PnL Calculation (Standard Lot = 100,000 units)
+                const qty = 100000;
+                const diff = open.side === "LONG"
+                    ? open.exitPrice - open.entryPrice
+                    : open.entryPrice - open.exitPrice;
+
+                open.pnl = diff * qty;
+                open.qty = qty;
+
                 trades.push(open);
                 open = null;
             }
@@ -30,6 +39,15 @@ export function runBacktest({ candles, symbol, strategy, params }) {
         if (open && sig && sig.side !== open.side && params.exitOnOpposite) {
             open.exitTime = bar.time;
             open.exitPrice = bar.close;
+
+            const qty = 100000;
+            const diff = open.side === "LONG"
+                ? open.exitPrice - open.entryPrice
+                : open.entryPrice - open.exitPrice;
+
+            open.pnl = diff * qty;
+            open.qty = qty;
+
             trades.push(open);
             open = null;
         }

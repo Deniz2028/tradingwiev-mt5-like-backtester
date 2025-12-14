@@ -1,10 +1,12 @@
 export function computeMetrics(trades) {
     const closed = trades.filter(t => t.exitPrice);
-    const pnl = closed.map(t =>
-        (t.side === "LONG"
+    const pnl = closed.map(t => {
+        if (t.pnl !== undefined) return t.pnl;
+        // Fallback
+        return (t.side === "LONG"
             ? t.exitPrice - t.entryPrice
-            : t.entryPrice - t.exitPrice) * (t.qty ?? 1)
-    );
+            : t.entryPrice - t.exitPrice) * (t.qty ?? 100000);
+    });
 
     const wins = pnl.filter(x => x > 0);
     const losses = pnl.filter(x => x <= 0);

@@ -16,6 +16,7 @@ import { computeMetrics } from "./backtest/metrics";
 import { saveRun } from "./storage/runs";
 import { useChartSettings } from "./hooks/useChartSettings";
 import ChartSettingsPanel from "./components/ChartSettingsPanel";
+import Resizer from "./ui/Resizer";
 
 const TF_TO_RES = { M5: "5", M15: "15", H1: "60", D1: "D" };
 
@@ -147,6 +148,11 @@ export default function App() {
     }, [activeSymbol, tf]);
 
 
+    // Panel Sizing
+    const [leftWidth, setLeftWidth] = useState(320);
+    const [rightWidth, setRightWidth] = useState(280);
+    const [terminalHeight, setTerminalHeight] = useState(250);
+
     return (
         <div style={{ height: "100vh", background: tokens.appBg, padding: 12, position: "relative" }}>
 
@@ -173,17 +179,17 @@ export default function App() {
                         minWidth: 0,
                         display: "grid",
                         gridTemplateColumns: [
-                            leftOpen ? "320px" : "0px",
+                            leftOpen ? `${leftWidth}px` : "0px",
                             "1fr",
-                            rightOpen ? "280px" : "0px"
+                            rightOpen ? `${rightWidth}px` : "0px"
                         ].join(" "),
                         gap: 12,
-                        // Fix: Only animate columns to prevent layout thrashing on resize
                         transition: "grid-template-columns 300ms ease",
                     }}
                 >
-                    <div style={{ minHeight: 0, overflow: "hidden" }}>
-                        <div style={{ width: 320, height: "100%" }}>
+                    {/* Left Panel */}
+                    <div style={{ minHeight: 0, overflow: "visible", position: "relative" }}>
+                        <div style={{ width: leftWidth, height: "100%", overflow: "hidden" }}>
                             <LeftStrategyPanel
                                 strategiesList={strategies}
                                 selectedId={activeStrategyId}
@@ -194,8 +200,16 @@ export default function App() {
                                 metrics={metrics}
                             />
                         </div>
+                        {leftOpen && (
+                            <Resizer
+                                direction="horizontal"
+                                onResize={(dx) => setLeftWidth(w => Math.max(200, Math.min(600, w + dx)))}
+                                style={{ right: -6 }}
+                            />
+                        )}
                     </div>
 
+                    {/* Center: Chart + Terminal */}
                     <div style={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, gap: 12 }}>
                         <div style={{ flex: 1, minHeight: 0, position: "relative" }}>
                             <ChartStage
@@ -216,13 +230,19 @@ export default function App() {
                                 </div>
                             )}
                         </div>
-                        <div style={{ height: 200 }}>
+
+                        {/* Terminal */}
+                        <div style={{ height: terminalHeight, position: "relative" }}>
+                            <Resizer
+                                direction="vertical"
+                                onResize={(dy) => setTerminalHeight(h => Math.max(100, Math.min(600, h - dy)))}
+                                style={{ top: -6 }}
+                            />
                             <TerminalDock
                                 trades={trades}
                                 selectedTradeId={selectedTradeId}
                                 onRowClick={(t) => {
                                     setSelectedTradeId(t.id);
-                                    // Robust jump using nearest candle
                                     const idx = findNearestCandleIndex(candles, t.entryTime);
                                     playback.setIndex(idx);
                                     playback.pause();
@@ -231,14 +251,22 @@ export default function App() {
                         </div>
                     </div>
 
-                    <div style={{ minHeight: 0, overflow: "hidden" }}>
-                        <div style={{ width: 280, height: "100%" }}>
+                    {/* Right Panel */}
+                    <div style={{ minHeight: 0, overflow: "visible", position: "relative" }}>
+                        <div style={{ width: rightWidth, height: "100%", overflow: "hidden" }}>
                             <RightWatchlist
                                 items={WATCHLIST}
                                 active={activeSymbol}
                                 setActive={setActiveSymbol}
                             />
                         </div>
+                        {rightOpen && (
+                            <Resizer
+                                direction="horizontal"
+                                onResize={(dx) => setRightWidth(w => Math.max(200, Math.min(600, w - dx)))}
+                                style={{ left: -6 }}
+                            />
+                        )}
                     </div>
                 </div>
             </div>

@@ -9,7 +9,11 @@ import { fetchFxCandlesTwelve, toTwelveInterval } from "./services/marketData";
 import { tokens } from "./ui/tokens";
 import { usePlaybackEngine } from "./playback/usePlaybackEngine";
 import { findNearestCandleIndex } from "./utils/timeIndex";
-import { generateMockTradesFromCandles } from "./services/generateMockTradesFromCandles";
+// Phase 3 Imports
+import { strategies, getStrategyById } from "./strategies/index";
+import { runBacktest } from "./backtest/runner";
+import { computeMetrics } from "./backtest/metrics";
+import { saveRun } from "./storage/runs";
 import { useChartSettings } from "./hooks/useChartSettings";
 import ChartSettingsPanel from "./components/ChartSettingsPanel";
 
@@ -49,17 +53,53 @@ export default function App() {
 
     const [selectedTradeId, setSelectedTradeId] = useState(null);
 
+    // Phase 3: Strategy Engine
+    const [activeStrategyId, setActiveStrategyId] = useState(strategies[0].id);
+    const [strategyParams, setStrategyParams] = useState(strategies[0].defaults);
+    const [trades, setTrades] = useState([]);
+    const [metrics, setMetrics] = useState(null);
+
+    // Update params when strategy changes
+    useEffect(() => {
+        const s = getStrategyById(activeStrategyId);
+        if (s) {
+            setStrategyParams(s.defaults);
+        }
+    }, [activeStrategyId]);
+
     const playback = usePlaybackEngine(candles);
 
-    // Generate dynamic mock trades based on loaded candles
-    // This fixes the autoscale issue by ensuring trade prices match candle prices
-    const trades = useMemo(() => {
-        return generateMockTradesFromCandles({
+    // Run Backtest Handler
+    const handleRunBacktest = () => {
+        if (!candles.length) return;
+
+        const strategy = getStrategyById(activeStrategyId);
+        const resultTrades = runBacktest({
             candles,
-            symbolKey: activeSymbol.api, // Ensure symbol matches
-            n: 2
+            symbol: activeSymbol.label,
+            strategy,
+            params: strategyParams
         });
-    }, [candles, activeSymbol]);
+
+        const stats = computeMetrics(resultTrades);
+
+        setTrades(resultTrades);
+        setMetrics(stats);
+
+        // Save run (local storage)
+        saveRun({
+            symbol: activeSymbol.label,
+            timeframe: tf,
+            strategyId: activeStrategyId,
+            params: strategyParams,
+            trades: resultTrades,
+            metrics: stats
+        });
+
+        // Reset playback to start
+        playback.setIndex(0);
+        setFollow(true);
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -144,7 +184,15 @@ export default function App() {
                 >
                     <div style={{ minHeight: 0, overflow: "hidden" }}>
                         <div style={{ width: 320, height: "100%" }}>
-                            <LeftStrategyPanel />
+                            <LeftStrategyPanel
+                                strategiesList={strategies}
+                                selectedId={activeStrategyId}
+                                onSelect={setActiveStrategyId}
+                                params={strategyParams}
+                                setParams={setStrategyParams}
+                                onRun={handleRunBacktest}
+                                metrics={metrics}
+                            />
                         </div>
                     </div>
 

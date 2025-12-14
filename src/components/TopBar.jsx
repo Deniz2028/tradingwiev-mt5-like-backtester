@@ -23,7 +23,9 @@ export default function TopBar({
     playback,
     follow,
     setFollow,
-    toggleSettings
+    toggleSettings,
+    loading,
+    err
 }) {
     // Current candle for display info
     // playback.index is now guaranteed to be within bounds or handled by helper
@@ -31,6 +33,8 @@ export default function TopBar({
     const c = candles && candles.length && playback.index < candles.length
         ? candles[playback.index]
         : null;
+
+    const currentClose = c ? c.close.toFixed(5) : "—";
 
     return (
         <div style={{
